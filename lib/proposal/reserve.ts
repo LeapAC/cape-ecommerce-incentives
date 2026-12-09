@@ -18,7 +18,8 @@
 
 import { isSameOrigin } from "../incentives/checkout-guard.ts"
 import { toLeapAddress } from "../incentives/location.ts"
-import { getBattery } from "./batteries.ts"
+import { getBattery, type BatteryKey } from "./batteries.ts"
+import type { UnitPrice } from "./pricing.ts"
 import { decodeProposal, proposalReference, PROPOSAL_VALID_DAYS, type Proposal } from "./token.ts"
 import { isExpired, isFutureDated, todayUtc } from "./timeline.ts"
 import type { CustomerDeviceRef, EligibilityRequest, EligibilityResult } from "../leap/types.ts"
@@ -30,28 +31,51 @@ export function isProposalReference(value: unknown): value is string {
   return typeof value === "string" && PROPOSAL_REFERENCE.test(value)
 }
 
-/** One device entry per battery unit, or the totals come back for one unit. */
-export function proposalDevices(p: Proposal): CustomerDeviceRef[] {
+/** Requirement keys Leap reads for cost-based amounts. */
+export const PURCHASE_PRICE_KEY = "customer_device.purchase_price"
+export const INSTALLATION_COST_KEY = "customer_device.installation_cost"
+
+/**
+ * One device entry per battery unit, or the totals come back for one unit.
+ *
+ * With a unit price, each entry carries its installed price, so programs that
+ * pay a share of cost compute from the proposal's price instead of $0 or a
+ * catalog guess. Unit 1 carries the first-unit price and later units the
+ * additional-unit price, so the entries sum to the system price.
+ *
+ * The installed price already includes labor and permit, so each entry also
+ * sends an installation cost of 0. Without it, Leap adds its regional
+ * installation estimate on top and counts the labor twice.
+ */
+export function proposalDevices(p: Proposal, unitPrice?: UnitPrice): CustomerDeviceRef[] {
   const battery = getBattery(p.battery)
   if (!battery) return []
-  return Array.from({ length: p.quantity }, (_, i) => ({
-    device_id: battery.leapDeviceId,
-    partner_device_reference: `${battery.key}-${i + 1}`,
-  }))
+  return Array.from({ length: p.quantity }, (_, i) => {
+    const device: CustomerDeviceRef = {
+      device_id: battery.leapDeviceId,
+      partner_device_reference: `${battery.key}-${i + 1}`,
+    }
+    const price = unitPrice ? (i === 0 ? unitPrice.firstUnit : unitPrice.additionalUnit) : null
+    if (price !== null && Number.isFinite(price) && price >= 0) {
+      device.details = { [PURCHASE_PRICE_KEY]: String(price), [INSTALLATION_COST_KEY]: "0" }
+    }
+    return device
+  })
 }
 
 /**
  * The lookup body for a proposal. `createApplication` is false for the page
- * render and true only for the reserve route.
+ * render and true only for the reserve route. Both pass the same `unitPrice`,
+ * so the reserved application prices exactly as the page showed.
  */
 export function buildLookupRequest(
   p: Proposal,
-  options: { referenceId: string; createApplication: boolean },
+  options: { referenceId: string; createApplication: boolean; unitPrice?: UnitPrice },
 ): EligibilityRequest {
   return {
     reference_id: options.referenceId,
     address: toLeapAddress({ kind: "address", ...p.address }),
-    customer_devices: proposalDevices(p),
+    customer_devices: proposalDevices(p, options.unitPrice),
     customer_classification: "RESIDENTIAL",
     create_application: options.createApplication,
   }
@@ -75,6 +99,8 @@ export interface ReserveInput {
 
 export interface ReserveDeps {
   lookup: (request: EligibilityRequest) => Promise<EligibilityResult>
+  /** Installed price per unit, from the server-only assumptions. */
+  installedPrice: Record<BatteryKey, UnitPrice>
   log?: (message: string) => void
   /** YYYY-MM-DD. Injected so tests can move the clock. */
   today?: () => string
@@ -121,7 +147,11 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
     return fail(500, "We couldn’t reserve incentives. Try again later.")
   }
 
-  const request = buildLookupRequest(proposal, { referenceId, createApplication: true })
+  const request = buildLookupRequest(proposal, {
+    referenceId,
+    createApplication: true,
+    unitPrice: deps.installedPrice[proposal.battery],
+  })
   if (request.customer_devices.length === 0 || !("address_line_1" in request.address)) {
     return fail(400, "A proposal needs a battery and a full street address.")
   }

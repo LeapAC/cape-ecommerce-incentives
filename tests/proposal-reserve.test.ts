@@ -1,6 +1,13 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buildLookupRequest, handleReserve, type ReserveDeps } from "../lib/proposal/reserve.ts"
+import {
+  buildLookupRequest,
+  handleReserve,
+  INSTALLATION_COST_KEY,
+  PURCHASE_PRICE_KEY,
+  type ReserveDeps,
+} from "../lib/proposal/reserve.ts"
+import type { PricingAssumptions } from "../lib/proposal/pricing.ts"
 import { encodeProposal, proposalReference, type Proposal } from "../lib/proposal/token.ts"
 import type { EligibilityRequest, EligibilityResult } from "../lib/leap/types.ts"
 
@@ -20,6 +27,12 @@ const PROPOSAL: Proposal = {
 }
 const TOKEN = encodeProposal(PROPOSAL)
 const SAME = { origin: "https://cape.example", host: "cape.example" }
+const PW3 = "ff621adc-54f8-4476-9e38-3455d503f06d"
+const PRICES: PricingAssumptions["installedPrice"] = {
+  "powerwall-3": { firstUnit: 15_900, additionalUnit: 11_900 },
+  "iq-battery-5p": { firstUnit: 6_900, additionalUnit: 5_200 },
+  "apower-2": { firstUnit: 17_400, additionalUnit: 13_200 },
+}
 
 function stub(result: Partial<EligibilityResult> | Error, today = "2026-12-10") {
   const calls: EligibilityRequest[] = []
@@ -29,6 +42,7 @@ function stub(result: Partial<EligibilityResult> | Error, today = "2026-12-10") 
       if (result instanceof Error) throw result
       return { reference_id: req.reference_id, ...result } as EligibilityResult
     },
+    installedPrice: PRICES,
     log: () => {},
     today: () => today,
   }
@@ -62,9 +76,50 @@ test("a same-origin reserve sends create_application true with the proposal's st
     country_code: "US",
   })
   assert.deepEqual(req.customer_devices, [
-    { device_id: "ff621adc-54f8-4476-9e38-3455d503f06d", partner_device_reference: "powerwall-3-1" },
-    { device_id: "ff621adc-54f8-4476-9e38-3455d503f06d", partner_device_reference: "powerwall-3-2" },
+    {
+      device_id: PW3,
+      partner_device_reference: "powerwall-3-1",
+      details: { [PURCHASE_PRICE_KEY]: "15900", [INSTALLATION_COST_KEY]: "0" },
+    },
+    {
+      device_id: PW3,
+      partner_device_reference: "powerwall-3-2",
+      details: { [PURCHASE_PRICE_KEY]: "11900", [INSTALLATION_COST_KEY]: "0" },
+    },
   ])
+})
+
+test("each unit carries its installed price so cost-based programs do not compute $0", () => {
+  const req = buildLookupRequest(PROPOSAL, {
+    referenceId: "cape-preview-x",
+    createApplication: false,
+    unitPrice: PRICES["powerwall-3"],
+  })
+  assert.equal(PURCHASE_PRICE_KEY, "customer_device.purchase_price")
+  assert.equal(INSTALLATION_COST_KEY, "customer_device.installation_cost")
+  const prices = req.customer_devices.map((d) => Number(d.details?.[PURCHASE_PRICE_KEY]))
+  // Unit 1 at the first-unit price, the rest at the additional-unit price: the system price.
+  assert.deepEqual(prices, [15_900, 11_900])
+  // The installed price includes labor, so no unit adds an installation cost on top.
+  for (const d of req.customer_devices) assert.equal(d.details?.[INSTALLATION_COST_KEY], "0")
+  // Leap's details values are strings.
+  for (const d of req.customer_devices) {
+    for (const v of Object.values(d.details ?? {})) assert.equal(typeof v, "string")
+  }
+})
+
+test("without a unit price the devices carry no details", () => {
+  const req = buildLookupRequest(PROPOSAL, { referenceId: "cape-preview-x", createApplication: false })
+  for (const d of req.customer_devices) assert.equal(d.details, undefined)
+})
+
+test("one unit sends only the first-unit price", () => {
+  const req = buildLookupRequest(
+    { ...PROPOSAL, battery: "iq-battery-5p", quantity: 1 },
+    { referenceId: "cape-preview-x", createApplication: false, unitPrice: PRICES["iq-battery-5p"] },
+  )
+  assert.equal(req.customer_devices.length, 1)
+  assert.equal(req.customer_devices[0].details?.[PURCHASE_PRICE_KEY], "6900")
 })
 
 test("a repeated click sends the same reference, so Leap upserts one application", async () => {

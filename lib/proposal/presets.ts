@@ -64,6 +64,21 @@ export const PRESETS: readonly ProposalPreset[] = [
     battery: "iq-battery-5p",
     quantity: 2,
   },
+  {
+    id: "baltimore",
+    label: "Baltimore, MD · BGE",
+    customerName: "Dana Whitfield",
+    address: {
+      address_line_1: "4900 Queensberry Ave",
+      address_line_2: "",
+      city: "Baltimore",
+      state: "MD",
+      zip_code: "21215",
+      country_code: "US",
+    },
+    battery: "powerwall-3",
+    quantity: 1,
+  },
 ]
 
 export const DEFAULT_PRESET = PRESETS[0]

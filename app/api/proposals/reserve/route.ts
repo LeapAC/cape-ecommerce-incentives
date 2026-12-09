@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { lookupIncentives } from "@/lib/leap/client"
+import { PRICING } from "@/lib/proposal/assumptions"
 import { handleReserve, type ReserveBody } from "@/lib/proposal/reserve"
 
 /**
@@ -24,7 +25,7 @@ export async function POST(request: Request): Promise<NextResponse<ReserveBody>>
       host: request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
       body,
     },
-    { lookup: lookupIncentives, log: (m) => console.error(m) },
+    { lookup: lookupIncentives, installedPrice: PRICING.installedPrice, log: (m) => console.error(m) },
   )
 
   return NextResponse.json(result.body, {

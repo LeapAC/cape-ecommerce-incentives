@@ -2,6 +2,7 @@ import "server-only"
 
 import { LeapApiError, lookupIncentives } from "@/lib/leap/client"
 import { emptyView, toIncentiveView, type IncentiveView } from "@/lib/incentives/model"
+import { PRICING } from "./assumptions"
 import { buildLookupRequest } from "./reserve"
 import type { Proposal } from "./token"
 
@@ -28,7 +29,11 @@ export async function lookupProposal(p: Proposal): Promise<ProposalIncentives> {
   const referenceId = `cape-preview-${crypto.randomUUID()}`
   try {
     const result = await lookupIncentives(
-      buildLookupRequest(p, { referenceId, createApplication: false }),
+      buildLookupRequest(p, {
+        referenceId,
+        createApplication: false,
+        unitPrice: PRICING.installedPrice[p.battery],
+      }),
     )
     return { view: toIncentiveView(result), failed: false }
   } catch (err) {
