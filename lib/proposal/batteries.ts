@@ -43,7 +43,7 @@ export const BATTERIES: readonly Battery[] = [
     maxUnits: 4,
     art: "powerwall",
     blurb:
-      "An all-in-one battery with a built-in inverter. One unit backs up the essentials and starts heavy loads such as a well pump or central air.",
+      "Built-in inverter. One unit can start heavy loads such as a well pump or central air.",
   },
   {
     key: "iq-battery-5p",
@@ -56,7 +56,7 @@ export const BATTERIES: readonly Battery[] = [
     maxUnits: 4,
     art: "iq-5p",
     blurb:
-      "A modular battery that stacks in 5 kWh steps, so the system grows with the home. Each unit carries its own microinverters.",
+      "Comes in 5 kWh units, so you can add capacity later. Each unit has its own microinverters.",
   },
   {
     key: "apower-2",
@@ -69,7 +69,7 @@ export const BATTERIES: readonly Battery[] = [
     maxUnits: 4,
     art: "apower",
     blurb:
-      "A whole-home battery with the most storage per unit here. The aGate controller switches the home to backup in under a second.",
+      "15 kWh per unit, the most of the three. The aGate controller switches your home to backup in under a second.",
   },
 ]
 

@@ -4,7 +4,7 @@ import { ProposalBuilder } from "@/components/proposal/proposal-builder"
 
 export const metadata: Metadata = {
   title: "Proposal builder",
-  description: "Build a home battery proposal with incentives checked at the customer's address.",
+  description: "Create a battery proposal with incentives for the customer’s address.",
   robots: { index: false, follow: false },
 }
 
@@ -12,9 +12,9 @@ export default function NewProposalPage() {
   return (
     <>
       <PageBanner
-        eyebrow="Installer tools"
-        title="Build a battery proposal"
-        blurb="Enter the customer and the system. You get a proposal link with incentives checked at their address, priced as a lease and as cash or a loan."
+        eyebrow="For installers"
+        title="New battery proposal"
+        blurb="Enter the customer’s address and battery. You get a proposal link with their incentives, a lease price, and a cash or loan price."
       />
       <div className="mx-auto max-w-[56rem] px-4 pb-24 sm:px-8">
         <ProposalBuilder />

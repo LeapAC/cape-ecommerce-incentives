@@ -27,8 +27,8 @@ export function ReserveButton({ token }: { token: string }) {
       tab.opener = null
       // Leap can take several seconds; say so rather than leave a blank tab.
       try {
-        tab.document.title = "Opening Leap Connect"
-        tab.document.body.textContent = "Opening Leap Connect. This can take a few seconds."
+        tab.document.title = "Opening Leap Connect…"
+        tab.document.body.textContent = "Opening Leap Connect… This can take a few seconds."
       } catch {
         /* a browser that isolates the new tab: it stays blank until the link arrives */
       }
@@ -52,7 +52,7 @@ export function ReserveButton({ token }: { token: string }) {
       setState({ kind: "opened", url: body.connectUrl })
     } catch {
       tab?.close()
-      setState({ kind: "error", message: "Could not reach cape just now. Try again.", retryable: true })
+      setState({ kind: "error", message: "We couldn’t reach the server. Try again.", retryable: true })
     }
   }
 
@@ -64,7 +64,7 @@ export function ReserveButton({ token }: { token: string }) {
         disabled={state.kind === "working"}
         className="btn btn-pop w-full sm:w-auto sm:justify-self-start"
       >
-        {state.kind === "working" ? "Opening Leap Connect" : "Reserve your incentives"}
+        {state.kind === "working" ? "Opening Leap Connect…" : "Reserve incentives"}
         <ArrowRight className="h-4 w-4" />
       </button>
 

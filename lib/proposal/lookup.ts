@@ -12,11 +12,11 @@ export interface ProposalIncentives {
 }
 
 const NO_TERRITORY =
-  "We could not find a utility serving this address, so there are no programs to check against it."
+  "We couldn’t find a utility for this address, so we couldn’t check incentives."
 const BAD_ADDRESS =
-  "We could not locate this address. Check the street number and city on the proposal."
+  "We couldn’t find this address. Check the street number and city."
 const BAD_REQUEST =
-  "We could not check incentives for this address and battery. Check the address on the proposal."
+  "We couldn’t check incentives for this address. Check the address and try again."
 
 /**
  * The page-render lookup. Always `create_application: false` with a throwaway

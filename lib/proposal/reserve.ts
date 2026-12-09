@@ -97,7 +97,7 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
 
   const body = input.body
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return fail(400, "Malformed request body.")
+    return fail(400, "The request was not valid.")
   }
 
   const proposal = decodeProposal((body as { token?: unknown }).token)
@@ -107,18 +107,18 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
 
   const today = (deps.today ?? todayUtc)()
   if (isFutureDated(proposal.createdOn, today)) {
-    return fail(400, "This proposal link is not valid.")
+    return fail(400, "This proposal’s date is not valid.")
   }
 
   // An expired proposal's prices and dates no longer hold, so it reserves nothing.
   if (isExpired(proposal.createdOn, today, PROPOSAL_VALID_DAYS)) {
-    return fail(410, "This proposal has expired. Ask your installer for a new one.")
+    return fail(410, "This proposal has expired. Ask us for an updated one.")
   }
 
   const referenceId = proposalReference(proposal)
   if (!isProposalReference(referenceId)) {
     // Unreachable unless token.ts changes its id format. Never send it.
-    return fail(500, "Could not reserve incentives right now.")
+    return fail(500, "We couldn’t reserve incentives. Try again later.")
   }
 
   const request = buildLookupRequest(proposal, { referenceId, createApplication: true })
@@ -134,19 +134,19 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
     const code = (err as { code?: unknown } | null)?.code
     deps.log?.(`[proposal] reserve failed status=${status ?? "none"} code=${String(code ?? "none")} ref=${referenceId}`)
     if (status === 404) {
-      return fail(422, "No utility programs serve this address, so there is nothing to reserve.")
+      return fail(422, "No incentive programs cover this address.")
     }
-    if (status === 429) return fail(429, "Too many requests just now. Try again shortly.", true)
+    if (status === 429) return fail(429, "Too many requests. Wait a minute and try again.", true)
     if (status !== null && status >= 400 && status < 500) {
       return fail(422, "We could not reserve incentives for this proposal.")
     }
-    return fail(502, "Could not reach the incentives service. Try again.", true)
+    return fail(502, "We couldn’t reach Leap. Try again.", true)
   }
 
   const connectUrl = typeof result.connect_url === "string" ? result.connect_url : ""
   if (!/^https:\/\//.test(connectUrl)) {
     // Leap omits connect_url when nothing at this address is eligible.
-    return fail(422, "No incentives are available to reserve for this system at this address.")
+    return fail(422, "No incentives are available for this battery at this address.")
   }
 
   return { status: 200, body: { ok: true, connectUrl, referenceId } }

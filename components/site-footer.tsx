@@ -10,7 +10,7 @@ const SUPPORT = [
   { label: "Installation", href: "/shop/install" },
   { label: "Rebates and incentives", href: "/checkout" },
   { label: "Warranty", href: "/shop" },
-  { label: "Installer tools", href: "/proposals/new" },
+  { label: "Proposal builder", href: "/proposals/new" },
 ]
 
 const COMPANY = [

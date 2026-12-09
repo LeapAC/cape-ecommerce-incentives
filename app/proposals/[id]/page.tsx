@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { money } from "@/lib/format"
-import { PAYOUT_LABEL, type IncentiveView, type Payout } from "@/lib/incentives/model"
+import type { IncentiveView, Payout } from "@/lib/incentives/model"
 import { locationLine } from "@/lib/incentives/location"
 import { batteryName, getBattery, type Battery } from "@/lib/proposal/batteries"
 import { decodeProposal, proposalNumber, PROPOSAL_VALID_DAYS, type Proposal } from "@/lib/proposal/token"
@@ -87,18 +87,14 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
           <div className="mt-6">
             <Notice>
               This proposal expired on {formatLongDate(validUntil)}. Prices, incentives, and dates may have
-              changed, so ask your installer for a new one before you reserve anything.
+              changed, so ask us for an updated one.
             </Notice>
           </div>
         )}
         <SystemHero battery={battery} quantity={proposal.quantity} />
         <Incentives view={view} pricing={pricing} failed={failed} />
 
-        <Section
-          eyebrow="Payment options"
-          title="Choose how to pay"
-          blurb="Both options include the same incentives. They differ in who owns the battery and how the one-time money reaches you."
-        >
+        <Section title="Payment options" blurb="Both options include the same incentives.">
           <PaymentOptions
             lease={pricing.lease}
             cash={pricing.cash}
@@ -131,18 +127,18 @@ function Header({
   validUntil: string
 }) {
   const facts: [string, string][] = [
-    ["Home", locationLine({ kind: "address", ...proposal.address })],
-    ["Utility", utility ?? (failed ? "Unavailable right now" : "Not found for this address")],
+    ["Address", locationLine({ kind: "address", ...proposal.address })],
+    ["Utility", utility ?? (failed ? "Not available" : "Not found")],
     ["Proposal date", formatLongDate(proposal.createdOn)],
     ["Valid until", formatLongDate(validUntil)],
   ]
   return (
     <header className="mt-8">
       <p className="label text-muted">
-        Home battery proposal <span aria-hidden>·</span> No. {proposalNumber(proposal)}
+        Proposal No. {proposalNumber(proposal)}
       </p>
       <h1 className="display mt-4 text-[clamp(2.4rem,7vw,4.4rem)]">
-        Prepared for <span className="wonk">{proposal.customerName}</span>
+        Battery proposal for <span className="wonk">{proposal.customerName}</span>
       </h1>
       <dl
         className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-xl border sm:grid-cols-2 lg:grid-cols-4"
@@ -177,7 +173,7 @@ function SystemHero({ battery, quantity }: { battery: Battery; quantity: number 
         <BatteryArt art={battery.art} className="h-full w-full" />
       </div>
       <div className="min-w-0 p-5 sm:p-8">
-        <p className="label text-muted">Your proposed system</p>
+        <p className="label text-muted">Your system</p>
         <h2 className="display mt-3 text-[clamp(2rem,5vw,3rem)]">
           {quantity > 1 && <span className="tabular">{quantity} × </span>}
           {batteryName(battery)}
@@ -197,16 +193,16 @@ function SystemHero({ battery, quantity }: { battery: Battery; quantity: number 
           <li className="flex gap-3 text-[0.9375rem] leading-snug">
             <Shield className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--sun)" }} />
             <span className="text-ink-soft">
-              <span className="text-ink font-semibold">Backup power.</span> When the grid goes down, the
-              battery keeps your essentials running for about {backupHours} hours, longer with solar.
+              <span className="text-ink font-semibold">Backup power.</span> In an outage, the battery runs
+              your essentials for about {backupHours} hours, or longer with solar.
             </span>
           </li>
           <li className="flex gap-3 text-[0.9375rem] leading-snug">
             <Bolt className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--sun)" }} />
             <span className="text-ink-soft">
-              <span className="text-ink font-semibold">Paid to help the grid.</span> Enrolled in a virtual
-              power plant, the battery sends stored power to the grid during a few peak events a year. It
-              always keeps a reserve for outages, and the programs pay you for each season.
+              <span className="text-ink font-semibold">Virtual power plant.</span> During a few peak events a
+              year, the battery sends power to the grid and the program pays you. It always keeps a
+              reserve for outages.
             </span>
           </li>
         </ul>
@@ -224,7 +220,7 @@ function trim(n: number): string {
 const GROUP_TITLE: Record<Payout, string> = {
   install: "One-time, after install",
   upfront: "One-time, at purchase",
-  ongoing: "Every year you stay enrolled",
+  ongoing: "Yearly, while enrolled",
 }
 
 function Incentives({
@@ -237,39 +233,42 @@ function Incentives({
   failed: boolean
 }) {
   const oneTime = view.installTotal + view.upfrontTotal
+  // A program that pays both once and yearly sits in two groups; count it once.
+  const found = new Set(view.groups.flatMap((g) => g.programs.map((p) => p.name))).size
+  const counted = !failed && view.hasOffer && found > 0
 
   return (
     <Section
-      eyebrow="Your incentives"
-      title={view.utilityName ? `What ${view.utilityName} customers get` : "Incentives at this address"}
-      blurb="Leap checked every utility, state, and grid program for this battery at this home. One-time money lowers your price. Yearly money comes back to you on top."
+      eyebrow={counted ? "Incentives" : undefined}
+      title={counted ? `We found ${found} incentive${found === 1 ? "" : "s"} for this home` : "Incentives"}
+      blurb="We checked utility, state, and grid programs for this battery at your address."
     >
       {failed ? (
         <Notice>
-          We could not check incentives right now, so the prices below show none applied. Reload the page
-          to try again.
+          We couldn&rsquo;t reach the incentive programs, so the prices below include no incentives. Reload
+          the page to try again.
         </Notice>
       ) : !view.hasOffer ? (
         <Notice>
           {view.notice ??
-            `No incentive programs pay for this battery${
+            `We found no incentives for this battery${
               view.utilityName ? ` in ${view.utilityName} territory` : " at this address"
-            } today.`}
+            }.`}
         </Notice>
       ) : (
         <div className="card deckle p-5 sm:p-7">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {oneTime > 0 && (
-              <Stat value={money(oneTime)} label="One-time" note="Taken off your price below. cape or the lessor collects it from each program." />
+              <Stat value={money(oneTime)} label="One-time" note="This comes off your price. cape, or the lessor on a lease, collects it from the programs." />
             )}
             {pricing.ongoingPerYear > 0 && (
-              <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Every year" note={PAYOUT_LABEL.ongoing.row} />
+              <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Yearly" note="Paid to you while the battery stays enrolled." />
             )}
             {pricing.ongoingOverHorizon > 0 && (
               <Stat
                 value={money(pricing.ongoingOverHorizon)}
-                label={`${pricing.horizonYears} years of yearly payments`}
-                note="At today's rates, not added to the one-time amount"
+                label={`Yearly, over ${pricing.horizonYears} years`}
+                note="At today’s rates. Not included in the one-time amount."
                 soft
               />
             )}
@@ -310,8 +309,8 @@ function Incentives({
           </div>
 
           <p className="text-muted mt-6 border-t pt-4 text-[0.75rem] leading-snug">
-            Estimates for this address and battery. Each program confirms final amounts in its own review,
-            and yearly payments depend on staying enrolled.
+            These amounts are estimates. Each program confirms its final amount when it approves your
+            application.
           </p>
         </div>
       )}
@@ -369,9 +368,8 @@ function Notice({ children }: { children: React.ReactNode }) {
 function Timeline({ steps, signedOn }: { steps: TimelineStep[]; signedOn: string }) {
   return (
     <Section
-      eyebrow="Timeline"
-      title="From signing to your first payment"
-      blurb={`Estimated dates if you sign on ${formatLongDate(signedOn)}. Weekends are skipped, and holidays or utility backlogs can add time.`}
+      title="Installation timeline"
+      blurb={`Estimated dates if you sign on ${formatLongDate(signedOn)}. Holidays and utility backlogs can add time.`}
     >
       <ol className="card deckle grid grid-cols-1 p-5 sm:p-7">
         {steps.map((step, i) => (
@@ -434,26 +432,26 @@ function Reserve({
       />
       <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
         <div>
-          <p className="label muted-water">Next step</p>
-          <h2 className="display mt-4 text-[clamp(2rem,5vw,3.2rem)]">Reserve your incentives</h2>
+          <h2 className="display text-[clamp(2rem,5vw,3.2rem)]">Next steps</h2>
           <p className="muted-water mt-4 max-w-[52ch] text-[0.9375rem] leading-relaxed">
-            Program budgets and enrollment windows fill up. Reserving opens Leap Connect in a new tab, where
-            you confirm your details, link your {utility} account, and sign each program&rsquo;s terms. Leap
-            then files the applications and tracks every payment for you.
+            Reserve your incentives in Leap Connect. You confirm your details, link your {utility} account,
+            and sign each program&rsquo;s terms. Leap files the applications and tracks the payments.
           </p>
         </div>
         <div className="lg:justify-self-end">
           {expired ? (
             <p className="muted-water flex gap-2 text-[0.875rem] leading-snug">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
-              This proposal has expired. Ask your installer for a new one to reserve incentives.
+              This proposal has expired. Ask us for an updated one.
             </p>
           ) : view.hasOffer && !failed ? (
             <ReserveButton token={token} />
           ) : (
             <p className="muted-water flex gap-2 text-[0.875rem] leading-snug">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
-              There is nothing to reserve until a program pays for this battery at this address.
+              {failed
+                ? "Reload the page to check incentives again."
+                : "There are no incentives to reserve at this address."}
             </p>
           )}
         </div>
@@ -469,36 +467,36 @@ function Assumptions({ battery, pricing }: { battery: Battery; pricing: Proposal
   const { lease, loan } = PRICING
   return (
     <section className="mt-12 border-t pt-6">
-      <h2 className="label text-muted">How these numbers are built</h2>
+      <h2 className="label text-muted">Assumptions</h2>
       <ul className="text-muted mt-4 grid grid-cols-1 gap-2 text-[0.75rem] leading-relaxed md:grid-cols-2 md:gap-x-10">
         <li>
           Installed price: {money(unit.firstUnit)} for the first {batteryName(battery)}
-          {unit.additionalUnit > 0 && `, ${money(unit.additionalUnit)} for each additional unit`}, including
-          hardware, gateway, labor, and permit. This system: {money(pricing.listPrice)}.
+          {unit.additionalUnit > 0 && ` and ${money(unit.additionalUnit)} for each additional unit`}. Prices
+          include hardware, gateway, labor, and permit. This system: {money(pricing.listPrice)}.
         </li>
         <li>
-          Incentives come from Leap for this address and battery. cape, or the lessor for a lease, takes
-          the one-time amounts off the price and collects them from each program, capped at the price.
-          Yearly amounts go to you and are shown separately at today&rsquo;s rates.
+          Leap supplied the incentive amounts for this address and battery. cape, or the lessor on a lease,
+          takes one-time amounts off the price and collects them. The discount never exceeds the price.
+          Yearly amounts go to you, shown at today&rsquo;s rates.
         </li>
         <li>
-          Lease: {lease.termYears} years,{" "}
+          The lease runs {lease.termYears} years{" "}
           {lease.annualEscalator > 0
-            ? `payments rising ${(lease.annualEscalator * 100).toFixed(1)}% a year`
-            : "a fixed payment"}
-          , priced at a {(lease.lessorRate * 100).toFixed(1)}% lessor rate.
+            ? `with payments rising ${(lease.annualEscalator * 100).toFixed(1)}% a year`
+            : "with a fixed payment"}{" "}
+          and a lessor rate of {(lease.lessorRate * 100).toFixed(1)}%.
           {lease.includesLessorTaxCredit &&
-            ` Lease price reflects the lessor's ${Math.round(lease.lessorTaxCreditRate * 100)}% federal tax credit.`}
+            ` The lease price includes the lessor’s ${Math.round(lease.lessorTaxCreditRate * 100)}% federal tax credit.`}
         </li>
         <li>
-          Loan: {(loan.apr * 100).toFixed(2)}% APR over {loan.termYears} years with no money down. Cash and
-          loan prices include no federal tax credit.
+          The loan is {(loan.apr * 100).toFixed(2)}% APR over {loan.termYears} years with no money down.
+          Cash and loan prices include no federal tax credit.
         </li>
         <li>
-          Backup estimate assumes essentials draw {ESSENTIALS_LOAD_KW} kW on average. Dates count business
-          days from the proposal date, or from today once that date has passed.
+          Backup hours assume your essentials draw {ESSENTIALS_LOAD_KW} kW on average. Dates count business
+          days from the proposal date, or from today if that date has passed.
         </li>
-        <li>cape is a demonstration installer. Prices and financing terms are illustrative.</li>
+        <li>cape is a demo installer. Prices and financing terms are examples.</li>
       </ul>
     </section>
   )
@@ -512,15 +510,15 @@ function Section({
   blurb,
   children,
 }: {
-  eyebrow: string
+  eyebrow?: string
   title: string
   blurb: string
   children: React.ReactNode
 }) {
   return (
     <section className="mt-16">
-      <p className="label text-muted">{eyebrow}</p>
-      <h2 className="display mt-3 text-[clamp(1.9rem,4.6vw,2.8rem)]">{title}</h2>
+      {eyebrow && <p className="label text-muted mb-3">{eyebrow}</p>}
+      <h2 className="display text-[clamp(1.9rem,4.6vw,2.8rem)]">{title}</h2>
       <p className="text-ink-soft mt-3 max-w-[60ch] text-[0.9375rem] leading-relaxed">{blurb}</p>
       <div className="mt-7">{children}</div>
     </section>

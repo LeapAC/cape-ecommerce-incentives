@@ -89,7 +89,7 @@ export function ProposalBuilder() {
       createdOn: localToday(),
     })
     if (!proposal) {
-      setError("Fill in the customer's name and a full street address: street, city, state, and a five-digit ZIP.")
+      setError("Enter the customer’s name, street address, city, state, and 5-digit ZIP.")
       setUrl(null)
       return
     }
@@ -121,7 +121,7 @@ export function ProposalBuilder() {
     <form onSubmit={submit} className="grid grid-cols-1 gap-10" noValidate>
       {/* ── examples ──────────────────────────────────────────────────── */}
       <fieldset>
-        <legend className="label text-muted">Start from an example</legend>
+        <legend className="label text-muted">Examples</legend>
         <div className="mt-4 flex flex-wrap gap-2">
           {PRESETS.map((p) => {
             const active = presetId === p.id
@@ -148,7 +148,7 @@ export function ProposalBuilder() {
 
       {/* ── customer ──────────────────────────────────────────────────── */}
       <fieldset className="grid grid-cols-1 gap-4">
-        <legend className="label text-muted mb-4">Customer and home</legend>
+        <legend className="label text-muted mb-4">Customer</legend>
         <Field label="Customer name" id="customerName">
           <input
             id="customerName"
@@ -307,7 +307,7 @@ export function ProposalBuilder() {
         ) : (
           <div className="card deckle grid grid-cols-1 gap-4 p-5 sm:p-6">
             <div>
-              <p className="label text-muted">Proposal ready</p>
+              <p className="label text-muted">Proposal created</p>
               <p className="serif mt-2 text-[1.15rem] leading-snug">
                 {draft.quantity > 1 ? `${draft.quantity} × ` : ""}
                 {batteryName(battery)} for {draft.customerName.trim()}
@@ -333,7 +333,7 @@ export function ProposalBuilder() {
               </button>
             </div>
             <p className="text-muted text-[0.75rem] leading-snug">
-              The link holds the whole proposal. Anyone with it sees the customer&rsquo;s name and address.
+              Anyone with this link can see the customer&rsquo;s name and address.
             </p>
           </div>
         )}

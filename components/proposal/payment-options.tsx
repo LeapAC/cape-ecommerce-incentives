@@ -65,7 +65,7 @@ function YearlyBack({ amount }: { amount: number }) {
       <p className="text-[0.875rem] leading-snug">
         <span className="tabular font-semibold">+{money(amount)}</span>
         <span className="text-muted"> per year</span>
-        <span className="text-ink-soft"> back to you from utility and grid programs, on top of this price</span>
+        <span className="text-ink-soft"> from incentive programs, paid to you separately</span>
       </p>
     </div>
   )
@@ -113,34 +113,28 @@ function LeaseCard({ lease, ongoingPerYear }: { lease: LeaseOption; ongoingPerYe
   const escalates = lease.annualEscalator > 0
   return (
     <OptionShell
-      eyebrow="Option 1 · Financing"
+      eyebrow="Option 1"
       title="Lease"
-      blurb="No money down. A financing partner owns, monitors, and services the battery, and you pay a monthly fee. The lessor collects your one-time rebates and builds them into that fee."
+      blurb="The lessor owns and services the battery. You pay monthly with no money down, and the one-time incentives lower that payment."
     >
-      <Monthly amount={lease.monthly} before={lease.monthlyWithoutIncentives} beforeLabel="before rebates" />
+      <Monthly amount={lease.monthly} before={lease.monthlyWithoutIncentives} beforeLabel="before incentives" />
       <p className="text-ink-soft mt-2 text-[0.875rem]">
-        {lease.termYears} years,{" "}
+        {lease.termYears}-year term,{" "}
         {escalates
           ? `rising ${(lease.annualEscalator * 100).toFixed(1)}% a year`
-          : "the same payment every month"}
+          : "fixed payment"}
       </p>
 
       <dl className="mt-5 border-t pt-2">
         <Line label="System price" value={money(lease.systemPrice)} />
         {lease.incentivesApplied > 0 && (
-          <Line label="One-time rebates applied" value={`−${money(lease.incentivesApplied)}`} />
+          <Line label="One-time incentives" value={`−${money(lease.incentivesApplied)}`} />
         )}
         {lease.includesLessorTaxCredit && lease.lessorTaxCredit > 0 && (
           <Line label="Lessor's federal tax credit" value={`−${money(lease.lessorTaxCredit)}`} />
         )}
-        <Line label="Amount the lease covers" value={money(lease.financed)} strong />
+        <Line label="Lease amount" value={money(lease.financed)} strong />
       </dl>
-
-      {lease.includesLessorTaxCredit && (
-        <p className="text-muted mt-2 text-[0.75rem] leading-snug">
-          Lease price reflects the lessor&rsquo;s federal tax credit.
-        </p>
-      )}
 
       <div className="mt-auto">
         <YearlyBack amount={ongoingPerYear} />
@@ -164,9 +158,9 @@ function CashLoanCard({
 
   return (
     <OptionShell
-      eyebrow="Option 2 · Own it"
+      eyebrow="Option 2"
       title="Cash or loan"
-      blurb="You own the battery outright. cape takes your one-time rebates off the price and collects them from the programs. Pay in full or monthly."
+      blurb="You own the battery. We take the one-time incentives off the price and collect them from the programs."
     >
       <div
         role="group"
@@ -176,8 +170,8 @@ function CashLoanCard({
       >
         {(
           [
-            ["full", "Pay in full"],
-            ["loan", "Monthly loan"],
+            ["full", "Cash"],
+            ["loan", "Loan"],
           ] as const
         ).map(([value, label]) => {
           const active = mode === value
@@ -210,11 +204,11 @@ function CashLoanCard({
             <p className="tabular display mt-1 text-[2.8rem] leading-none sm:text-[3.2rem]">
               {money(cash.netPrice)}
             </p>
-            <p className="text-ink-soft mt-2 text-[0.875rem]">Due when the battery is installed</p>
+            <p className="text-ink-soft mt-2 text-[0.875rem]">Due at install</p>
           </div>
         ) : (
           <div>
-            <Monthly amount={loan.monthly} before={loan.monthlyWithoutIncentives} beforeLabel="without rebates" />
+            <Monthly amount={loan.monthly} before={loan.monthlyWithoutIncentives} beforeLabel="before incentives" />
             <p className="text-ink-soft mt-2 text-[0.875rem]">
               {loan.termYears} years at {(loan.apr * 100).toFixed(2)}% APR, no money down
             </p>
@@ -225,13 +219,13 @@ function CashLoanCard({
       <dl className="mt-5 border-t pt-2">
         <Line label="System price" value={money(cash.listPrice)} />
         {cash.discount > 0 && (
-          <Line label="One-time rebates, taken off the price" value={`−${money(cash.discount)}`} />
+          <Line label="One-time incentives" value={`−${money(cash.discount)}`} />
         )}
         <Line label={mode === "full" ? "You pay" : "Amount financed"} value={money(cash.netPrice)} strong />
       </dl>
 
       <p className="text-muted mt-2 text-[0.75rem] leading-snug">
-        No federal tax credit is included. The homeowner battery credit ended with 2025.
+        The federal tax credit for homeowner batteries ended after 2025, so this price includes none.
       </p>
 
       <div className="mt-auto">
