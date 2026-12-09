@@ -45,6 +45,10 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4. No UI library, no 
 | `app/products/[slug]/page.tsx` | Product detail |
 | `app/checkout/page.tsx` | Checkout |
 | `app/checkout/complete/page.tsx` | Order confirmation |
+| `app/proposals/new/page.tsx` | Battery proposal builder, linked from the footer as Installer tools |
+| `app/proposals/[id]/page.tsx` | A battery proposal. `[id]` is the whole proposal as base64url JSON |
+| `app/api/proposals/reserve/route.ts` | Reserve your incentives: the only proposal call that creates a Leap application |
+| `lib/proposal/` | Battery catalog, URL token, pricing and timeline math, presets, and the server-only assumptions |
 | `lib/catalog.ts` | Products, categories, and per-product incentive attributes |
 | `lib/incentives/location.ts` | Committed lookup location, lookup mode, and their validators |
 | `lib/incentives/context.tsx` | Shipping address draft, committed location, and the lookup hook |
