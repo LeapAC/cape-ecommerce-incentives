@@ -64,7 +64,7 @@ function YearlyBack({ amount }: { amount: number }) {
       <Check className="h-4 w-4 shrink-0" style={{ color: "var(--sun)" }} />
       <p className="text-[0.875rem] leading-snug">
         <span className="tabular font-semibold">+{money(amount)}</span>
-        <span className="text-muted"> per year, projected,</span>
+        <span className="text-muted"> per year (projected)</span>
         <span className="text-ink-soft"> from incentive programs, paid to you separately</span>
       </p>
     </div>
