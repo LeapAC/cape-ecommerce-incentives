@@ -13,7 +13,8 @@ const SUN = "var(--sun)"
 const CREAM = "var(--shell)"
 const SEA = "var(--sea)"
 
-function Plate({
+/** The shared backdrop: paper, sun, and two swell lines. Battery plates reuse it. */
+export function Plate({
   children,
   sun = { x: 274, y: 128, r: 78 },
 }: {
