@@ -309,8 +309,9 @@ function Incentives({
           </div>
 
           <p className="text-muted mt-6 border-t pt-4 text-[0.75rem] leading-snug">
-            These amounts are estimates. Every incentive here, including the one-time amounts taken off your
-            price, depends on you completing enrollment. Yearly amounts are projections, not guarantees:
+            These amounts are estimates. Each program confirms its final amount when it approves your
+            application. Every incentive here, including the one-time amounts taken off your price, depends on
+            you completing enrollment. Yearly amounts are projections, not guarantees:
             program rates can change from year to year.
           </p>
         </div>
