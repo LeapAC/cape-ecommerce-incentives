@@ -262,13 +262,13 @@ function Incentives({
               <Stat value={money(oneTime)} label="One-time" note="This comes off your price. cape, or the lessor on a lease, collects it from the programs." />
             )}
             {pricing.ongoingPerYear > 0 && (
-              <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Yearly" note="Paid to you while the battery stays enrolled." />
+              <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Yearly" note="Projected. Paid to you while the battery stays enrolled." />
             )}
             {pricing.ongoingOverHorizon > 0 && (
               <Stat
                 value={money(pricing.ongoingOverHorizon)}
                 label={`${pricing.horizonYears} years of yearly payments`}
-                note="Yearly payments at today’s rates. Not included in the one-time amount."
+                note="Projected at today’s rates, which change each year. Not included in the one-time amount."
                 soft
               />
             )}
@@ -309,8 +309,9 @@ function Incentives({
           </div>
 
           <p className="text-muted mt-6 border-t pt-4 text-[0.75rem] leading-snug">
-            These amounts are estimates. Each program confirms its final amount when it approves your
-            application.
+            You receive these incentives only after you complete enrollment for each program. Each program
+            confirms its final amount when it approves your application. Yearly amounts are projections, not
+            guarantees: program rates change from year to year.
           </p>
         </div>
       )}
@@ -434,8 +435,9 @@ function Reserve({
         <div>
           <h2 className="display text-[clamp(2rem,5vw,3.2rem)]">Next steps</h2>
           <p className="muted-water mt-4 max-w-[52ch] text-[0.9375rem] leading-relaxed">
-            Reserve your incentives in Leap Connect. You confirm your details, link your {utility} account,
-            and sign each program&rsquo;s terms. Leap files the applications and tracks the payments.
+            To receive these incentives, you complete enrollment in Leap Connect. You confirm your details,
+            link your {utility} account, and sign each program&rsquo;s terms. Leap files the applications and
+            tracks the payments.
           </p>
         </div>
         <div className="lg:justify-self-end">
