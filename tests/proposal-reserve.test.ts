@@ -115,6 +115,7 @@ test("a reserve with no installed price for the battery sends nothing", async ()
     { ...deps, installedPrice: { ...PRICES, "powerwall-3": undefined } as unknown as typeof PRICES },
   )
   assert.equal(res.status, 500)
+  assert.match(res.body.ok === false ? res.body.error.message : "", /price/)
   assert.equal(calls.length, 0)
 })
 

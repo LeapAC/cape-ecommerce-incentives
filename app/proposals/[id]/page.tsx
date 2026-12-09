@@ -94,7 +94,7 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
         <SystemHero battery={battery} quantity={proposal.quantity} />
         <Incentives view={view} pricing={pricing} failed={failed} />
 
-        <Section title="Payment options" blurb="Both options include the same incentives.">
+        <Section title="Payment options">
           <PaymentOptions
             lease={pricing.lease}
             cash={pricing.cash}
@@ -200,9 +200,9 @@ function SystemHero({ battery, quantity }: { battery: Battery; quantity: number 
           <li className="flex gap-3 text-[0.9375rem] leading-snug">
             <Bolt className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--sun)" }} />
             <span className="text-ink-soft">
-              <span className="text-ink font-semibold">Virtual power plant.</span> During a few peak events a
-              year, the battery sends power to the grid and keeps a reserve for outages. The program pays
-              you each year.
+              <span className="text-ink font-semibold">Virtual power plant.</span> If you enroll, the battery
+              sends power to the grid during a few peak events a year. It always keeps a reserve for
+              outages.
             </span>
           </li>
         </ul>
@@ -267,7 +267,7 @@ function Incentives({
             {pricing.ongoingOverHorizon > 0 && (
               <Stat
                 value={money(pricing.ongoingOverHorizon)}
-                label={`Total over ${pricing.horizonYears} years`}
+                label={`${pricing.horizonYears} years of yearly payments`}
                 note="Yearly payments at today’s rates. Not included in the one-time amount."
                 soft
               />

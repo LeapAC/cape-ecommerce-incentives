@@ -149,7 +149,7 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
 
   // Without a price the reserved application would price differently from the page.
   const unitPrice = deps.installedPrice[proposal.battery]
-  if (!unitPrice) {
+  if (!unitPrice || !Number.isFinite(unitPrice.firstUnit) || !Number.isFinite(unitPrice.additionalUnit)) {
     deps.log?.(`[proposal] reserve has no installed price battery=${proposal.battery} ref=${referenceId}`)
     return fail(500, "We couldn’t price this proposal. Contact us for an updated one.")
   }
