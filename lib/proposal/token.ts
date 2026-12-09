@@ -34,8 +34,18 @@ interface Wire {
 
 export const MAX_NAME_LENGTH = 80
 export const MAX_FIELD_LENGTH = 120
-/** A real token is about 250 characters. Anything far past that is not ours. */
-export const MAX_TOKEN_LENGTH = 1200
+/**
+ * A typical token is about 250 characters. The longest valid one (every field
+ * at its limit, in multi-byte characters) is under 2000.
+ */
+export const MAX_TOKEN_LENGTH = 2000
+
+/** A proposal is good for this many calendar days from the day it is written. */
+export const PROPOSAL_VALID_DAYS = 30
+
+/** Years a proposal date may fall in. Anything else is a hand-edited URL. */
+const MIN_YEAR = 2025
+const MAX_YEAR = 2100
 
 function toBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text)
@@ -61,6 +71,12 @@ export function isIsoDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const d = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value
+}
+
+function isProposalDate(value: unknown): value is string {
+  if (!isIsoDate(value)) return false
+  const year = Number(value.slice(0, 4))
+  return year >= MIN_YEAR && year <= MAX_YEAR
 }
 
 /**
@@ -97,7 +113,7 @@ export function validateProposal(raw: Partial<Proposal> | null | undefined): Pro
     return null
   }
 
-  if (!isIsoDate(raw.createdOn)) return null
+  if (!isProposalDate(raw.createdOn)) return null
 
   const address: PostalAddress = {
     address_line_1: location.address_line_1,
@@ -121,7 +137,10 @@ export function encodeProposal(input: Proposal): string {
     q: p.quantity,
     d: p.createdOn,
   }
-  return toBase64Url(JSON.stringify(wire))
+  const token = toBase64Url(JSON.stringify(wire))
+  // Never mint a link the decoder would refuse.
+  if (token.length > MAX_TOKEN_LENGTH) throw new Error("Proposal is too long to fit in a link")
+  return token
 }
 
 /** The proposal in a URL segment, or null when the segment is not a valid one. */
@@ -158,18 +177,14 @@ export function decodeProposal(token: unknown): Proposal | null {
 }
 
 /**
- * A stable, URL-safe id for the proposal: the same inputs always give the same
- * id, so a repeated "Reserve" click upserts one application instead of
- * creating a second. 32-bit FNV-1a, twice with different seeds, over the
- * canonical encoding. Not a security boundary: it only has to be stable and
- * spread out.
+ * 14 URL-safe characters from a string: 32-bit FNV-1a, twice with different
+ * seeds. Not a security boundary: it only has to be stable and spread out.
  */
-export function proposalId(p: Proposal): string {
-  const canonical = encodeProposal(p)
+function hash14(text: string): string {
   const fnv = (seed: number) => {
     let h = seed >>> 0
-    for (let i = 0; i < canonical.length; i++) {
-      h ^= canonical.charCodeAt(i)
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i)
       h = Math.imul(h, 0x01000193) >>> 0
     }
     return h.toString(36).padStart(7, "0")
@@ -177,9 +192,27 @@ export function proposalId(p: Proposal): string {
   return `${fnv(0x811c9dc5)}${fnv(0x2f6b1e3d)}`
 }
 
-/** Leap reference for the reserve call. Matches ^[A-Za-z0-9_-]+$. */
+/** Display id for this exact proposal, every field included. */
+export function proposalId(p: Proposal): string {
+  return hash14(encodeProposal(p))
+}
+
+/**
+ * Leap reference for the reserve call. Matches ^[A-Za-z0-9_-]+$.
+ *
+ * Keyed on the home and the system only: address, battery, and quantity. The
+ * customer name and the proposal date are left out on purpose, so re-issuing
+ * the proposal tomorrow or fixing a typo in the name reserves the same
+ * application (Leap upserts on reference_id) instead of creating a second one.
+ */
 export function proposalReference(p: Proposal): string {
-  return `cape-proposal-${proposalId(p)}`
+  const v = validateProposal(p)
+  if (!v) throw new Error("Cannot reference an invalid proposal")
+  const a = v.address
+  const key = [a.address_line_1, a.address_line_2, a.city, a.state, a.zip_code, v.battery, v.quantity]
+    .map((x) => String(x).toLowerCase())
+    .join("|")
+  return `cape-proposal-${hash14(key)}`
 }
 
 /** "P-4K2Q9X", for the page header. Display only. */

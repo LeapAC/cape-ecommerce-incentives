@@ -15,6 +15,8 @@ const NO_TERRITORY =
   "We could not find a utility serving this address, so there are no programs to check against it."
 const BAD_ADDRESS =
   "We could not locate this address. Check the street number and city on the proposal."
+const BAD_REQUEST =
+  "We could not check incentives for this address and battery. Check the address on the proposal."
 
 /**
  * The page-render lookup. Always `create_application: false` with a throwaway
@@ -38,6 +40,10 @@ export async function lookupProposal(p: Proposal): Promise<ProposalIncentives> {
       console.error(
         `[proposal] lookup failed status=${err.status} code=${err.code} ref=${referenceId}: ${err.message}`,
       )
+      // Any other 400 or 422 is about this request, so reloading cannot fix it.
+      if (err.status === 400 || err.status === 422) {
+        return { view: emptyView(referenceId, BAD_REQUEST), failed: false }
+      }
     } else {
       console.error("[proposal] unexpected lookup failure", err)
     }

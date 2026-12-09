@@ -56,9 +56,6 @@ export const PRICING: PricingAssumptions = {
   ongoingHorizonYears: 5,
 }
 
-/** A proposal is good for this many calendar days from the day it is written. */
-export const PROPOSAL_VALID_DAYS = 30
-
 /**
  * Installation steps, in business days. Demo assumptions drawn from typical
  * residential storage projects; permit and interconnection run in parallel.

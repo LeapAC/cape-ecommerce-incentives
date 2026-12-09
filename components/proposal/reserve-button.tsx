@@ -23,7 +23,16 @@ export function ReserveButton({ token }: { token: string }) {
   async function reserve() {
     if (state.kind === "working") return
     const tab = window.open("", "_blank")
-    if (tab) tab.opener = null
+    if (tab) {
+      tab.opener = null
+      // Leap can take several seconds; say so rather than leave a blank tab.
+      try {
+        tab.document.title = "Opening Leap Connect"
+        tab.document.body.textContent = "Opening Leap Connect. This can take a few seconds."
+      } catch {
+        /* a browser that isolates the new tab: it stays blank until the link arrives */
+      }
+    }
     setState({ kind: "working" })
 
     try {

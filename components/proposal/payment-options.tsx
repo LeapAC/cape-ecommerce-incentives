@@ -115,7 +115,7 @@ function LeaseCard({ lease, ongoingPerYear }: { lease: LeaseOption; ongoingPerYe
     <OptionShell
       eyebrow="Option 1 · Financing"
       title="Lease"
-      blurb="No money down. A financing partner owns, monitors, and services the battery, and you pay a monthly fee. Your one-time rebates are built into that fee."
+      blurb="No money down. A financing partner owns, monitors, and services the battery, and you pay a monthly fee. The lessor collects your one-time rebates after install and builds them into that fee."
     >
       <Monthly amount={lease.monthly} before={lease.monthlyWithoutIncentives} beforeLabel="before rebates" />
       <p className="text-ink-soft mt-2 text-[0.875rem]">
@@ -166,10 +166,10 @@ function CashLoanCard({
     <OptionShell
       eyebrow="Option 2 · Own it"
       title="Cash or loan"
-      blurb="You own the battery outright. Your one-time rebates come straight off the price, and you choose to pay in full or monthly."
+      blurb="You own the battery outright. cape takes your one-time rebates off the price now and collects them from the programs after install. Pay in full or monthly."
     >
       <div
-        role="radiogroup"
+        role="group"
         aria-label="How to pay"
         className="grid grid-cols-2 gap-1 rounded-full p-1"
         style={{ background: "var(--shell-sunk)", border: "1px solid var(--line)" }}
@@ -185,8 +185,7 @@ function CashLoanCard({
             <button
               key={value}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => setMode(value)}
               className="label-sm rounded-full px-3 py-2.5 transition-colors"
               style={{

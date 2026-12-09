@@ -21,7 +21,7 @@ const PROPOSAL: Proposal = {
 const TOKEN = encodeProposal(PROPOSAL)
 const SAME = { origin: "https://cape.example", host: "cape.example" }
 
-function stub(result: Partial<EligibilityResult> | Error) {
+function stub(result: Partial<EligibilityResult> | Error, today = "2026-12-10") {
   const calls: EligibilityRequest[] = []
   const deps: ReserveDeps = {
     lookup: async (req) => {
@@ -30,6 +30,7 @@ function stub(result: Partial<EligibilityResult> | Error) {
       return { reference_id: req.reference_id, ...result } as EligibilityResult
     },
     log: () => {},
+    today: () => today,
   }
   return { calls, deps }
 }
@@ -99,6 +100,17 @@ test("bad bodies and bad tokens never reach Leap", async () => {
     assert.equal(res.body.ok, false)
     assert.equal(calls.length, 0)
   }
+})
+
+test("an expired proposal never reaches Leap", async () => {
+  // Created 2026-12-09 and good for 30 days: 2027-01-08 is the last valid day.
+  const onLastDay = stub(OK_RESULT, "2027-01-08")
+  assert.equal((await handleReserve({ ...SAME, body: { token: TOKEN } }, onLastDay.deps)).status, 200)
+
+  const dayAfter = stub(OK_RESULT, "2027-01-09")
+  const res = await handleReserve({ ...SAME, body: { token: TOKEN } }, dayAfter.deps)
+  assert.equal(res.status, 410)
+  assert.equal(dayAfter.calls.length, 0)
 })
 
 test("no connect_url means nothing to reserve, not a broken link", async () => {

@@ -5,15 +5,19 @@ import { money } from "@/lib/format"
 import { PAYOUT_LABEL, type IncentiveView, type Payout } from "@/lib/incentives/model"
 import { locationLine } from "@/lib/incentives/location"
 import { batteryName, getBattery, type Battery } from "@/lib/proposal/batteries"
-import { decodeProposal, proposalNumber, type Proposal } from "@/lib/proposal/token"
+import { decodeProposal, proposalNumber, PROPOSAL_VALID_DAYS, type Proposal } from "@/lib/proposal/token"
 import { priceProposal, type ProposalPricing } from "@/lib/proposal/pricing"
+import { ESSENTIALS_LOAD_KW, PRICING, TIMELINE } from "@/lib/proposal/assumptions"
 import {
-  ESSENTIALS_LOAD_KW,
-  PRICING,
-  PROPOSAL_VALID_DAYS,
-  TIMELINE,
-} from "@/lib/proposal/assumptions"
-import { addDays, buildTimeline, formatLongDate, formatStepDate, type TimelineStep } from "@/lib/proposal/timeline"
+  addDays,
+  buildTimeline,
+  formatLongDate,
+  formatStepDate,
+  isExpired,
+  signingDate,
+  todayUtc,
+  type TimelineStep,
+} from "@/lib/proposal/timeline"
 import { lookupProposal } from "@/lib/proposal/lookup"
 import { BatteryArt } from "@/components/proposal/battery-art"
 import { PaymentOptions } from "@/components/proposal/payment-options"
@@ -56,7 +60,10 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
     PRICING,
   )
   const utility = view.utilityName ?? "your utility"
-  const timeline = buildTimeline(proposal.createdOn, TIMELINE, utility)
+  const today = todayUtc()
+  const expired = isExpired(proposal.createdOn, today, PROPOSAL_VALID_DAYS)
+  const signOn = signingDate(proposal.createdOn, today)
+  const timeline = buildTimeline(signOn, TIMELINE, utility)
   const validUntil = addDays(proposal.createdOn, PROPOSAL_VALID_DAYS)
 
   return (
@@ -70,7 +77,15 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
           Proposal builder
         </Link>
 
-        <Header proposal={proposal} utility={view.utilityName} validUntil={validUntil} />
+        <Header proposal={proposal} utility={view.utilityName} failed={failed} validUntil={validUntil} />
+        {expired && (
+          <div className="mt-6">
+            <Notice>
+              This proposal expired on {formatLongDate(validUntil)}. Prices, incentives, and dates may have
+              changed, so ask your installer for a new one before you reserve anything.
+            </Notice>
+          </div>
+        )}
         <SystemHero battery={battery} quantity={proposal.quantity} />
         <Incentives view={view} pricing={pricing} failed={failed} />
 
@@ -87,9 +102,9 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
           />
         </Section>
 
-        <Timeline steps={timeline} signedOn={proposal.createdOn} />
+        <Timeline steps={timeline} signedOn={signOn} />
 
-        <Reserve token={id} view={view} failed={failed} utility={utility} />
+        <Reserve token={id} view={view} failed={failed} expired={expired} utility={utility} />
 
         <Assumptions battery={battery} pricing={pricing} />
       </div>
@@ -102,15 +117,17 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
 function Header({
   proposal,
   utility,
+  failed,
   validUntil,
 }: {
   proposal: Proposal
   utility: string | null
+  failed: boolean
   validUntil: string
 }) {
   const facts: [string, string][] = [
     ["Home", locationLine({ kind: "address", ...proposal.address })],
-    ["Utility", utility ?? "Not found for this address"],
+    ["Utility", utility ?? (failed ? "Unavailable right now" : "Not found for this address")],
     ["Proposal date", formatLongDate(proposal.createdOn)],
     ["Valid until", formatLongDate(validUntil)],
   ]
@@ -238,7 +255,7 @@ function Incentives({
         <div className="card deckle p-5 sm:p-7">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {oneTime > 0 && (
-              <Stat value={money(oneTime)} label="One-time" note="Applied to your price below" />
+              <Stat value={money(oneTime)} label="One-time" note="Taken off your price below. cape collects it after install." />
             )}
             {pricing.ongoingPerYear > 0 && (
               <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Every year" note={PAYOUT_LABEL.ongoing.row} />
@@ -388,11 +405,13 @@ function Reserve({
   token,
   view,
   failed,
+  expired,
   utility,
 }: {
   token: string
   view: IncentiveView
   failed: boolean
+  expired: boolean
   utility: string
 }) {
   return (
@@ -419,7 +438,12 @@ function Reserve({
           </p>
         </div>
         <div className="lg:justify-self-end">
-          {view.hasOffer && !failed ? (
+          {expired ? (
+            <p className="muted-water flex gap-2 text-[0.875rem] leading-snug">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              This proposal has expired. Ask your installer for a new one to reserve incentives.
+            </p>
+          ) : view.hasOffer && !failed ? (
             <ReserveButton token={token} />
           ) : (
             <p className="muted-water flex gap-2 text-[0.875rem] leading-snug">
@@ -448,8 +472,9 @@ function Assumptions({ battery, pricing }: { battery: Battery; pricing: Proposal
           hardware, gateway, labor, and permit. This system: {money(pricing.listPrice)}.
         </li>
         <li>
-          Incentives come from Leap for this address and battery. One-time amounts are applied to the price
-          and are capped at it. Yearly amounts are shown separately at today&rsquo;s rates.
+          Incentives come from Leap for this address and battery. One-time amounts are paid after install;
+          cape (or the lessor) takes them off the price up front and collects them from each program. They
+          are capped at the price. Yearly amounts go to you and are shown separately at today&rsquo;s rates.
         </li>
         <li>
           Lease: {lease.termYears} years,{" "}
@@ -466,7 +491,7 @@ function Assumptions({ battery, pricing }: { battery: Battery; pricing: Proposal
         </li>
         <li>
           Backup estimate assumes essentials draw {ESSENTIALS_LOAD_KW} kW on average. Dates count business
-          days from the proposal date.
+          days from the proposal date, or from today once that date has passed.
         </li>
         <li>cape is a demonstration installer. Prices and financing terms are illustrative.</li>
       </ul>

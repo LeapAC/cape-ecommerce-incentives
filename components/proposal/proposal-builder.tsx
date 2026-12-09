@@ -216,15 +216,14 @@ export function ProposalBuilder() {
       {/* ── system ────────────────────────────────────────────────────── */}
       <fieldset>
         <legend className="label text-muted">Battery</legend>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Battery">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Battery">
           {BATTERIES.map((b) => {
             const active = b.key === draft.battery
             return (
               <button
                 key={b.key}
                 type="button"
-                role="radio"
-                aria-checked={active}
+                aria-pressed={active}
                 onClick={() => update({ battery: b.key, quantity: Math.min(draft.quantity, b.maxUnits) })}
                 className="card flex items-center gap-4 p-3 text-left transition-shadow sm:flex-col sm:items-stretch sm:p-0"
                 style={{

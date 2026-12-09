@@ -1,6 +1,14 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { addBusinessDays, addDays, buildTimeline, type TimelineStepSpec } from "../lib/proposal/timeline.ts"
+import {
+  addBusinessDays,
+  addDays,
+  buildTimeline,
+  isExpired,
+  signingDate,
+  todayUtc,
+  type TimelineStepSpec,
+} from "../lib/proposal/timeline.ts"
 
 test("business days skip weekends", () => {
   // 2026-12-09 is a Wednesday.
@@ -10,6 +18,23 @@ test("business days skip weekends", () => {
   // From a Saturday, the first business day is Monday.
   assert.equal(addBusinessDays("2026-12-12", 1), "2026-12-14")
   assert.equal(addBusinessDays("2026-12-09", 0), "2026-12-09")
+})
+
+test("a proposal is valid through its last day and expired the day after", () => {
+  assert.equal(isExpired("2026-12-09", "2026-12-09", 30), false)
+  assert.equal(isExpired("2026-12-09", "2027-01-08", 30), false)
+  assert.equal(isExpired("2026-12-09", "2027-01-09", 30), true)
+})
+
+test("the timeline counts from today once the proposal date has passed", () => {
+  assert.equal(signingDate("2026-12-09", "2026-12-09"), "2026-12-09")
+  assert.equal(signingDate("2026-12-09", "2026-12-20"), "2026-12-20")
+  // A proposal written ahead of the server's UTC day keeps its own date.
+  assert.equal(signingDate("2026-12-10", "2026-12-09"), "2026-12-10")
+})
+
+test("todayUtc uses the UTC calendar day", () => {
+  assert.equal(todayUtc(new Date("2026-12-10T03:00:00Z")), "2026-12-10")
 })
 
 test("calendar days cross month and year ends", () => {

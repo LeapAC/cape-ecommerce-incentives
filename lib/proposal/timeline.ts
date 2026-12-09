@@ -87,6 +87,24 @@ export function buildTimeline(
   return out
 }
 
+/** Today's date in UTC, as YYYY-MM-DD. */
+export function todayUtc(now: Date = new Date()): string {
+  return format(now)
+}
+
+/** Past its last valid day. Both dates are YYYY-MM-DD, so string order is date order. */
+export function isExpired(createdOn: string, today: string, validDays: number): boolean {
+  return today > addDays(createdOn, validDays)
+}
+
+/**
+ * The day the timeline counts from: the proposal date, or today once that has
+ * passed, so a proposal opened a week later never shows steps in the past.
+ */
+export function signingDate(createdOn: string, today: string): string {
+  return today > createdOn ? today : createdOn
+}
+
 /** "Tue, Jan 6" or "Tue, Jan 6, 2027" when the year differs from `relativeTo`. */
 export function formatStepDate(iso: string, relativeTo?: string): string {
   const d = parse(iso)

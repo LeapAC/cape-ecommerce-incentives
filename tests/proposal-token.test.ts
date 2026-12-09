@@ -123,6 +123,52 @@ test("the id is stable for the same inputs and changes with any input", () => {
   assert.equal(ids.size, others.length + 1)
 })
 
+test("the Leap reference follows the home and system, not the name or the date", () => {
+  const ref = proposalReference(BASE)
+  // Re-issuing tomorrow or fixing the name must reserve the same application.
+  assert.equal(proposalReference({ ...BASE, createdOn: "2026-12-10" }), ref)
+  assert.equal(proposalReference({ ...BASE, customerName: "Jordan Alvares" }), ref)
+  assert.equal(
+    proposalReference({ ...BASE, address: { ...BASE.address, address_line_1: "240 farmington ave", state: "ct" } }),
+    ref,
+  )
+  // A different home or system is a different application.
+  for (const other of [
+    { ...BASE, quantity: 2 },
+    { ...BASE, battery: "apower-2" as const },
+    { ...BASE, address: { ...BASE.address, address_line_1: "242 Farmington Ave" } },
+    { ...BASE, address: { ...BASE.address, address_line_2: "Unit 2" } },
+  ]) {
+    assert.notEqual(proposalReference(other), ref, JSON.stringify(other))
+  }
+})
+
+test("proposal dates outside 2025 to 2100 are refused", () => {
+  const ok = { v: 1, n: "J", a: ["1 Main St", "", "Hartford", "CT", "06105"], b: "powerwall-3", q: 1 }
+  assert.ok(decodeProposal(rawToken({ ...ok, d: "2025-01-01" })))
+  assert.ok(decodeProposal(rawToken({ ...ok, d: "2100-12-31" })))
+  for (const d of ["0000-01-01", "2024-12-31", "2101-01-01", "9999-12-31"]) {
+    assert.equal(decodeProposal(rawToken({ ...ok, d })), null, d)
+  }
+})
+
+test("every proposal the builder can encode also decodes", () => {
+  const long = {
+    ...BASE,
+    customerName: "É".repeat(80),
+    address: {
+      address_line_1: "Ü".repeat(120),
+      address_line_2: "Ø".repeat(120),
+      city: "Ñ".repeat(120),
+      state: "CT",
+      zip_code: "06105",
+      country_code: "US",
+    },
+  }
+  const token = encodeProposal(long)
+  assert.deepEqual(decodeProposal(token), long)
+})
+
 test("the Leap reference is URL safe and fits the reference pattern", () => {
   const ref = proposalReference(BASE)
   assert.match(ref, /^cape-proposal-[0-9a-z]{14}$/)
