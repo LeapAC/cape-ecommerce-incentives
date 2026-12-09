@@ -93,9 +93,17 @@ export function ProposalBuilder() {
       setUrl(null)
       return
     }
+    let token: string
+    try {
+      token = encodeProposal(proposal)
+    } catch {
+      setError("This proposal is too long to fit in a link. Shorten the name or address.")
+      setUrl(null)
+      return
+    }
     setError(null)
     setCopied(false)
-    setUrl(`${window.location.origin}/proposals/${encodeProposal(proposal)}`)
+    setUrl(`${window.location.origin}/proposals/${token}`)
     requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }))
   }
 

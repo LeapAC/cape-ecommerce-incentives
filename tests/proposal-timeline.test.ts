@@ -5,6 +5,7 @@ import {
   addDays,
   buildTimeline,
   isExpired,
+  isFutureDated,
   signingDate,
   todayUtc,
   type TimelineStepSpec,
@@ -31,6 +32,13 @@ test("the timeline counts from today once the proposal date has passed", () => {
   assert.equal(signingDate("2026-12-09", "2026-12-20"), "2026-12-20")
   // A proposal written ahead of the server's UTC day keeps its own date.
   assert.equal(signingDate("2026-12-10", "2026-12-09"), "2026-12-10")
+})
+
+test("a date more than two days ahead is a hand-edited link", () => {
+  assert.equal(isFutureDated("2026-12-10", "2026-12-09"), false)
+  assert.equal(isFutureDated("2026-12-11", "2026-12-09"), false)
+  assert.equal(isFutureDated("2026-12-12", "2026-12-09"), true)
+  assert.equal(isFutureDated("2100-01-01", "2026-12-09"), true)
 })
 
 test("todayUtc uses the UTC calendar day", () => {

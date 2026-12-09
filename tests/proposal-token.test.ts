@@ -4,6 +4,7 @@ import {
   decodeProposal,
   encodeProposal,
   isIsoDate,
+  MAX_TOKEN_LENGTH,
   proposalId,
   proposalNumber,
   proposalReference,
@@ -150,6 +151,39 @@ test("proposal dates outside 2025 to 2100 are refused", () => {
   for (const d of ["0000-01-01", "2024-12-31", "2101-01-01", "9999-12-31"]) {
     assert.equal(decodeProposal(rawToken({ ...ok, d })), null, d)
   }
+})
+
+test("control characters are refused, so no field can blow up the link length", () => {
+  const ctl = "\u0001".repeat(10)
+  assert.equal(encodeOr(null, { ...BASE, customerName: `J${ctl}` }), null)
+  assert.equal(encodeOr(null, { ...BASE, address: { ...BASE.address, city: `Hart${ctl}ford` } }), null)
+  assert.equal(encodeOr(null, { ...BASE, address: { ...BASE.address, address_line_2: "\u0085" } }), null)
+})
+
+function encodeOr(fallback: null, p: Proposal): string | null {
+  try {
+    return encodeProposal(p)
+  } catch {
+    return fallback
+  }
+}
+
+test("the longest valid proposal, in 3-byte characters, fits under the cap and decodes", () => {
+  const long = {
+    ...BASE,
+    customerName: "李".repeat(80),
+    address: {
+      address_line_1: "道".repeat(120),
+      address_line_2: "楼".repeat(120),
+      city: "市".repeat(120),
+      state: "CT",
+      zip_code: "06105",
+      country_code: "US",
+    },
+  }
+  const token = encodeProposal(long)
+  assert.ok(token.length <= MAX_TOKEN_LENGTH, String(token.length))
+  assert.deepEqual(decodeProposal(token), long)
 })
 
 test("every proposal the builder can encode also decodes", () => {

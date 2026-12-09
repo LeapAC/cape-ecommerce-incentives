@@ -113,6 +113,14 @@ test("an expired proposal never reaches Leap", async () => {
   assert.equal(dayAfter.calls.length, 0)
 })
 
+test("a far-future proposal date cannot dodge expiry", async () => {
+  const future = encodeProposal({ ...PROPOSAL, createdOn: "2100-01-01" })
+  const { calls, deps } = stub(OK_RESULT, "2026-12-10")
+  const res = await handleReserve({ ...SAME, body: { token: future } }, deps)
+  assert.equal(res.status, 400)
+  assert.equal(calls.length, 0)
+})
+
 test("no connect_url means nothing to reserve, not a broken link", async () => {
   const { deps } = stub({})
   const res = await handleReserve({ ...SAME, body: { token: TOKEN } }, deps)

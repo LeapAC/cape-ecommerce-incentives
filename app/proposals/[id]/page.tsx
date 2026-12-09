@@ -14,6 +14,7 @@ import {
   formatLongDate,
   formatStepDate,
   isExpired,
+  isFutureDated,
   signingDate,
   todayUtc,
   type TimelineStep,
@@ -49,6 +50,10 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
   const battery = getBattery(proposal.battery)
   if (!battery) notFound()
 
+  // A date well past today is a hand-edited link: it would never expire.
+  const today = todayUtc()
+  if (isFutureDated(proposal.createdOn, today)) notFound()
+
   const { view, failed } = await lookupProposal(proposal)
   const pricing = priceProposal(
     {
@@ -60,7 +65,6 @@ export default async function ProposalPage({ params }: PageProps<"/proposals/[id
     PRICING,
   )
   const utility = view.utilityName ?? "your utility"
-  const today = todayUtc()
   const expired = isExpired(proposal.createdOn, today, PROPOSAL_VALID_DAYS)
   const signOn = signingDate(proposal.createdOn, today)
   const timeline = buildTimeline(signOn, TIMELINE, utility)
@@ -255,7 +259,7 @@ function Incentives({
         <div className="card deckle p-5 sm:p-7">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {oneTime > 0 && (
-              <Stat value={money(oneTime)} label="One-time" note="Taken off your price below. cape collects it after install." />
+              <Stat value={money(oneTime)} label="One-time" note="Taken off your price below. cape or the lessor collects it from each program." />
             )}
             {pricing.ongoingPerYear > 0 && (
               <Stat value={`${money(pricing.ongoingPerYear)}`} unit="/yr" label="Every year" note={PAYOUT_LABEL.ongoing.row} />
@@ -472,9 +476,9 @@ function Assumptions({ battery, pricing }: { battery: Battery; pricing: Proposal
           hardware, gateway, labor, and permit. This system: {money(pricing.listPrice)}.
         </li>
         <li>
-          Incentives come from Leap for this address and battery. One-time amounts are paid after install;
-          cape (or the lessor) takes them off the price up front and collects them from each program. They
-          are capped at the price. Yearly amounts go to you and are shown separately at today&rsquo;s rates.
+          Incentives come from Leap for this address and battery. cape, or the lessor for a lease, takes
+          the one-time amounts off the price and collects them from each program, capped at the price.
+          Yearly amounts go to you and are shown separately at today&rsquo;s rates.
         </li>
         <li>
           Lease: {lease.termYears} years,{" "}

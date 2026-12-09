@@ -20,7 +20,7 @@ import { isSameOrigin } from "../incentives/checkout-guard.ts"
 import { toLeapAddress } from "../incentives/location.ts"
 import { getBattery } from "./batteries.ts"
 import { decodeProposal, proposalReference, PROPOSAL_VALID_DAYS, type Proposal } from "./token.ts"
-import { isExpired, todayUtc } from "./timeline.ts"
+import { isExpired, isFutureDated, todayUtc } from "./timeline.ts"
 import type { CustomerDeviceRef, EligibilityRequest, EligibilityResult } from "../leap/types.ts"
 
 /** `cape-proposal-` plus the 14-character id from token.ts. */
@@ -105,8 +105,13 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
     return fail(400, "This proposal link is not valid.")
   }
 
+  const today = (deps.today ?? todayUtc)()
+  if (isFutureDated(proposal.createdOn, today)) {
+    return fail(400, "This proposal link is not valid.")
+  }
+
   // An expired proposal's prices and dates no longer hold, so it reserves nothing.
-  if (isExpired(proposal.createdOn, (deps.today ?? todayUtc)(), PROPOSAL_VALID_DAYS)) {
+  if (isExpired(proposal.createdOn, today, PROPOSAL_VALID_DAYS)) {
     return fail(410, "This proposal has expired. Ask your installer for a new one.")
   }
 

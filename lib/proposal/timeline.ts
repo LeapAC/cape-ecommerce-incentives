@@ -98,6 +98,15 @@ export function isExpired(createdOn: string, today: string, validDays: number): 
 }
 
 /**
+ * More than `graceDays` after today. The builder stamps the installer's local
+ * date, which can run one day ahead of UTC; anything further is a hand-edited
+ * link trying to dodge expiry.
+ */
+export function isFutureDated(createdOn: string, today: string, graceDays = 2): boolean {
+  return createdOn > addDays(today, graceDays)
+}
+
+/**
  * The day the timeline counts from: the proposal date, or today once that has
  * passed, so a proposal opened a week later never shows steps in the past.
  */

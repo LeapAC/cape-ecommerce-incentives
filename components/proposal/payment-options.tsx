@@ -115,7 +115,7 @@ function LeaseCard({ lease, ongoingPerYear }: { lease: LeaseOption; ongoingPerYe
     <OptionShell
       eyebrow="Option 1 · Financing"
       title="Lease"
-      blurb="No money down. A financing partner owns, monitors, and services the battery, and you pay a monthly fee. The lessor collects your one-time rebates after install and builds them into that fee."
+      blurb="No money down. A financing partner owns, monitors, and services the battery, and you pay a monthly fee. The lessor collects your one-time rebates and builds them into that fee."
     >
       <Monthly amount={lease.monthly} before={lease.monthlyWithoutIncentives} beforeLabel="before rebates" />
       <p className="text-ink-soft mt-2 text-[0.875rem]">
@@ -166,7 +166,7 @@ function CashLoanCard({
     <OptionShell
       eyebrow="Option 2 · Own it"
       title="Cash or loan"
-      blurb="You own the battery outright. cape takes your one-time rebates off the price now and collects them from the programs after install. Pay in full or monthly."
+      blurb="You own the battery outright. cape takes your one-time rebates off the price and collects them from the programs. Pay in full or monthly."
     >
       <div
         role="group"
