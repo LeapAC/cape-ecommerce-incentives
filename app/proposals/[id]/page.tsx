@@ -151,7 +151,7 @@ function SystemHero({ battery, quantity }: { battery: Battery; quantity: number 
 
   return (
     <section className="card deckle mt-10 grid grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <div className="aspect-[4/3] md:aspect-auto md:min-h-[24rem]">
+      <div className="aspect-[4/3] md:aspect-auto md:min-h-[24rem]" style={{ background: "var(--shell-sunk)" }}>
         <BatteryArt art={battery.art} className="h-full w-full" />
       </div>
       <div className="min-w-0 p-5 sm:p-8">
@@ -257,7 +257,10 @@ function Incentives({
             {view.groups.map((group) => (
               <div key={group.when} className="min-w-0">
                 <div className="flex items-baseline gap-3">
-                  <h3 className="label text-muted">{GROUP_TITLE[group.when]}</h3>
+                  {/* Inline: .label is unlayered CSS and outranks a Tailwind leading class. */}
+                  <h3 className="label text-muted" style={{ lineHeight: 1.5 }}>
+                    {GROUP_TITLE[group.when]}
+                  </h3>
                   <span className="tabular ml-auto text-[0.875rem] font-semibold">
                     {amountFor(group.when, group.total)}
                   </span>
