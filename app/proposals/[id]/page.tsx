@@ -201,8 +201,8 @@ function SystemHero({ battery, quantity }: { battery: Battery; quantity: number 
             <Bolt className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--sun)" }} />
             <span className="text-ink-soft">
               <span className="text-ink font-semibold">Virtual power plant.</span> During a few peak events a
-              year, the battery sends power to the grid and the program pays you. It always keeps a
-              reserve for outages.
+              year, the battery sends power to the grid and keeps a reserve for outages. The program pays
+              you each year.
             </span>
           </li>
         </ul>
@@ -241,7 +241,7 @@ function Incentives({
     <Section
       eyebrow={counted ? "Incentives" : undefined}
       title={counted ? `We found ${found} incentive${found === 1 ? "" : "s"} for this home` : "Incentives"}
-      blurb="We checked utility, state, and grid programs for this battery at your address."
+      blurb={counted ? "We checked utility, state, and grid programs for this battery at your address." : undefined}
     >
       {failed ? (
         <Notice>
@@ -267,8 +267,8 @@ function Incentives({
             {pricing.ongoingOverHorizon > 0 && (
               <Stat
                 value={money(pricing.ongoingOverHorizon)}
-                label={`Yearly, over ${pricing.horizonYears} years`}
-                note="At today’s rates. Not included in the one-time amount."
+                label={`Total over ${pricing.horizonYears} years`}
+                note="Yearly payments at today’s rates. Not included in the one-time amount."
                 soft
               />
             )}
@@ -512,14 +512,14 @@ function Section({
 }: {
   eyebrow?: string
   title: string
-  blurb: string
+  blurb?: string
   children: React.ReactNode
 }) {
   return (
     <section className="mt-16">
       {eyebrow && <p className="label text-muted mb-3">{eyebrow}</p>}
       <h2 className="display text-[clamp(1.9rem,4.6vw,2.8rem)]">{title}</h2>
-      <p className="text-ink-soft mt-3 max-w-[60ch] text-[0.9375rem] leading-relaxed">{blurb}</p>
+      {blurb && <p className="text-ink-soft mt-3 max-w-[60ch] text-[0.9375rem] leading-relaxed">{blurb}</p>}
       <div className="mt-7">{children}</div>
     </section>
   )

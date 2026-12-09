@@ -147,11 +147,14 @@ export async function handleReserve(input: ReserveInput, deps: ReserveDeps): Pro
     return fail(500, "We couldn’t reserve incentives. Try again later.")
   }
 
-  const request = buildLookupRequest(proposal, {
-    referenceId,
-    createApplication: true,
-    unitPrice: deps.installedPrice[proposal.battery],
-  })
+  // Without a price the reserved application would price differently from the page.
+  const unitPrice = deps.installedPrice[proposal.battery]
+  if (!unitPrice) {
+    deps.log?.(`[proposal] reserve has no installed price battery=${proposal.battery} ref=${referenceId}`)
+    return fail(500, "We couldn’t price this proposal. Contact us for an updated one.")
+  }
+
+  const request = buildLookupRequest(proposal, { referenceId, createApplication: true, unitPrice })
   if (request.customer_devices.length === 0 || !("address_line_1" in request.address)) {
     return fail(400, "A proposal needs a battery and a full street address.")
   }

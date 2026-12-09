@@ -108,6 +108,16 @@ test("each unit carries its installed price so cost-based programs do not comput
   }
 })
 
+test("a reserve with no installed price for the battery sends nothing", async () => {
+  const { calls, deps } = stub(OK_RESULT)
+  const res = await handleReserve(
+    { ...SAME, body: { token: TOKEN } },
+    { ...deps, installedPrice: { ...PRICES, "powerwall-3": undefined } as unknown as typeof PRICES },
+  )
+  assert.equal(res.status, 500)
+  assert.equal(calls.length, 0)
+})
+
 test("without a unit price the devices carry no details", () => {
   const req = buildLookupRequest(PROPOSAL, { referenceId: "cape-preview-x", createApplication: false })
   for (const d of req.customer_devices) assert.equal(d.details, undefined)

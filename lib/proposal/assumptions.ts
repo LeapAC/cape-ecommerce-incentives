@@ -77,7 +77,7 @@ export const TIMELINE: readonly TimelineStepSpec[] = [
   },
   {
     key: "interconnection",
-    title: "Interconnection application",
+    title: "Interconnection approval",
     detail: "We apply to {utility} to connect the battery to the grid, at the same time as the permit.",
     businessDays: 20,
     after: ["site-survey"],
@@ -99,7 +99,7 @@ export const TIMELINE: readonly TimelineStepSpec[] = [
   {
     key: "pto",
     title: "Permission to operate",
-    detail: "{utility} approves the system, and we turn the battery on.",
+    detail: "We turn the battery on once {utility} approves the system.",
     businessDays: 10,
     after: ["inspection"],
   },
