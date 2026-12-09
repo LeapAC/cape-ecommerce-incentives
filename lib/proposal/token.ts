@@ -35,9 +35,10 @@ interface Wire {
 export const MAX_NAME_LENGTH = 80
 export const MAX_FIELD_LENGTH = 120
 /**
- * A typical token is about 250 characters. With control characters refused,
- * every character costs at most 3 bytes of JSON, so the longest valid token
- * (every field at its limit, all 3-byte characters) is about 1870.
+ * A typical token is about 250 characters. With control characters and lone
+ * surrogates refused, each UTF-16 unit costs at most 3 bytes of JSON, so the
+ * longest valid token (every field at its limit, all 3-byte characters) is
+ * about 1870. encodeProposal still throws past the cap as a backstop.
  */
 export const MAX_TOKEN_LENGTH = 2000
 
@@ -48,8 +49,11 @@ export const PROPOSAL_VALID_DAYS = 30
 const MIN_YEAR = 2025
 const MAX_YEAR = 2100
 
-/** C0 and C1 control characters and DEL. No name or address needs them. */
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
+/**
+ * C0 and C1 control characters, DEL, and lone surrogates. No name or address
+ * needs them, and JSON escapes each one to 6 bytes.
+ */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/
 
 function toBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text)

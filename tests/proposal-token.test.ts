@@ -160,6 +160,13 @@ test("control characters are refused, so no field can blow up the link length", 
   assert.equal(encodeOr(null, { ...BASE, address: { ...BASE.address, address_line_2: "\u0085" } }), null)
 })
 
+test("lone surrogates are refused and paired ones are kept", () => {
+  assert.equal(encodeOr(null, { ...BASE, customerName: "J\ud800" }), null)
+  assert.equal(encodeOr(null, { ...BASE, address: { ...BASE.address, city: "\udc00x" } }), null)
+  const emoji = { ...BASE, customerName: "Jo \ud83d\ude00" }
+  assert.deepEqual(decodeProposal(encodeProposal(emoji)), emoji)
+})
+
 function encodeOr(fallback: null, p: Proposal): string | null {
   try {
     return encodeProposal(p)

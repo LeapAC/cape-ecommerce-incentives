@@ -36,7 +36,8 @@ export const dynamic = "force-dynamic"
 
 export async function generateMetadata({ params }: PageProps<"/proposals/[id]">): Promise<Metadata> {
   const { id } = await params
-  const proposal = decodeProposal(id)
+  const decoded = decodeProposal(id)
+  const proposal = decoded && !isFutureDated(decoded.createdOn, todayUtc()) ? decoded : null
   return {
     title: proposal ? `Battery proposal for ${proposal.customerName}` : "Proposal not found",
     robots: { index: false, follow: false },
